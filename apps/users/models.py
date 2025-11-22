@@ -7,11 +7,8 @@ from django.db import models
 # Importamos PermissionsMixin para heredar a nuestro usuario el mixin de permisos y grupos
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 
-# Importamos la clase HistoricalRecords, una app de terceros que lleva un historico de las
-# acciones de nuestro modelo
-from simple_history.models import HistoricalRecords
+from apps.base.enums import UserType
 
-from apps.branches.models import Branch
 
 
 # Create your models here.
@@ -23,8 +20,6 @@ class UserManager(BaseUserManager):
         name: str,
         last_name: str,
         user_type: str,
-        tuition: str | None,
-        curp: str | None,
         password: str | None,
         is_staff: bool,
         **extra_fields,
@@ -39,8 +34,6 @@ class UserManager(BaseUserManager):
             name=name,
             last_name=last_name,
             user_type=user_type,
-            tuition=tuition,
-            curp=curp,
             is_staff=is_staff,
             **extra_fields,
         )
@@ -59,8 +52,6 @@ class UserManager(BaseUserManager):
         name: str,
         last_name: str,
         user_type: str,
-        tuition: str | None = None,
-        curp: str | None = None,
         password: str | None = None,
         **extra_fields,
     ):
@@ -74,8 +65,6 @@ class UserManager(BaseUserManager):
             name,
             last_name,
             user_type,
-            tuition,
-            curp,
             password,
             False,
             **extra_fields,
@@ -88,8 +77,6 @@ class UserManager(BaseUserManager):
         name: str,
         last_name: str,
         user_type: str,
-        tuition: str | None = None,
-        curp: str | None = None,
         password: str | None = None,
         **extra_fields,
     ):
@@ -103,8 +90,6 @@ class UserManager(BaseUserManager):
             name,
             last_name,
             user_type,
-            tuition,
-            curp,
             password,
             True,
             **extra_fields,
@@ -112,12 +97,6 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser):
-    # Enum de tipos de usuario
-    class UserType(models.TextChoices):
-        SUPER_ADMIN = "superadmin"
-        ADMIN = "admin"
-        TEACHER = "teacher"
-        STUDENT = "student"
 
     # Atributo principal de nuestro modelo persoanlizado
     email = models.EmailField("Email", unique=True, max_length=100)
@@ -127,15 +106,10 @@ class User(AbstractBaseUser):
 
     last_name = models.CharField("Lastname", max_length=100, blank=False, null=False)
 
-    curp = models.CharField("CURP", max_length=100, blank=True, null=True)
-
-    tuition = models.CharField("Tuition", max_length=100, blank=True, null=True)
-
     user_type = models.CharField(
         "User type", max_length=20, choices=UserType.choices, blank=False, null=False
     )
 
-    branches = models.ManyToManyField(Branch)
 
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
@@ -151,7 +125,7 @@ class User(AbstractBaseUser):
 
     @property
     def is_superuser(self):
-        return self.user_type == self.UserType.SUPER_ADMIN
+        return self.user_type == UserType.SUPERADMIN
 
     def has_perm(self, perm, obj=None):
         return True
@@ -161,9 +135,6 @@ class User(AbstractBaseUser):
 
     # Atributo que sera nuestro manager
     objects = UserManager()
-
-    # Atributo necesario para el historial de acciones
-    historical = HistoricalRecords()
 
     # Clase Meta, declaramos aqui nuestro metadatos para el modelo
     class Meta:

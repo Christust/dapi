@@ -1,30 +1,20 @@
 from django.contrib import admin
 from django.urls import path, include
 
-# Auth
-from rest_framework_simplejwt.views import TokenRefreshView
-from apps.users.views import Login, Logout
-
-
 urlpatterns = [
     # Swagger
     path("", include("config.swagger_config")),
     # Auth
-    path("login/", Login.as_view(), name="login"),
-    path("logout/", Logout.as_view(), name="logout"),
-    path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
-    # Apps
+    path("authentication/", include("apps.authentication.urls")),
+    # Admin
     path("admin/", admin.site.urls),
+    # Apps
     path("users/", include("apps.users.urls")),
-    path("branches/", include("apps.branches.routers.router_branches")),
-    path("areas/", include("apps.branches.routers.router_areas")),
-    path("subareas/", include("apps.branches.routers.router_subareas")),
-    path("maintenance_types/", include("apps.maintenance.routers.maintenance_types")),
-    path(
-        "maintenance_requests/",
-        include("apps.maintenance.routers.maintenance_requests"),
-    ),
-    path(
-        "maintenance_reports/", include("apps.maintenance.routers.maintenance_reports")
-    ),
+    path("catalogs/", include("apps.catalogs.urls")),
+    path("binnacles/", include("apps.binnacles.urls")),
+    path("departments/", include("apps.departments.urls")),
+    path("job-positions/", include("apps.job_positions.urls")),
+    path("vacancies/", include("apps.vacancies.urls")),
+    path("prospects/", include("apps.prospects.urls")),
+    path("appointments/", include("apps.appointments.urls")),
 ]

@@ -1,11 +1,9 @@
 from rest_framework.response import Response
-from django.contrib.auth import authenticate
-from rest_framework import status, views
+from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework_simplejwt.tokens import RefreshToken
 from apps.users import serializers, models
-from rest_framework_simplejwt.views import TokenObtainPairView
 from apps.base.views import BaseGenericViewSet
+from apps.authentication.serializers import PasswordSerializer
 
 
 class UserViewSet(BaseGenericViewSet):
@@ -65,7 +63,7 @@ class UserViewSet(BaseGenericViewSet):
     def set_password(self, request, pk=None):
         current_user = self.request.user
         user = self.get_object(pk)
-        password_serializer = serializers.PasswordSerializer(
+        password_serializer = PasswordSerializer(
             data=request.data, context={"current_user": current_user, "user": user}
         )
         if password_serializer.is_valid():
@@ -80,47 +78,6 @@ class UserViewSet(BaseGenericViewSet):
 
     def destroy(self, request, pk):
         user = self.get_object(pk)
-        user.is_active = False
+        record.status = "inactive"
         user.save()
         return Response(data={"message": "Deleted"}, status=status.HTTP_200_OK)
-
-
-class Login(TokenObtainPairView):
-    serializer_class = serializers.CustomTokenObtainPairSerializer
-
-    def post(self, request, *args, **kwargs):
-        email = request.data.get("email", "")
-        password = request.data.get("password", "")
-        user = authenticate(email=email, password=password)
-        if user and user.is_active:
-            login_serializer = self.serializer_class(data=request.data)
-            if login_serializer.is_valid():
-                user_serializer = serializers.UserOutSerializer(user)
-                return Response(
-                    {
-                        "token": login_serializer.validated_data.get("access"),
-                        "refresh": login_serializer.validated_data.get("refresh"),
-                        "user": user_serializer.data,
-                    },
-                    status.HTTP_200_OK,
-                )
-            return Response(
-                {"error": "No existe el usuario"}, status=status.HTTP_400_BAD_REQUEST
-            )
-        return Response(
-            {"error": "No existe el usuario"}, status=status.HTTP_400_BAD_REQUEST
-        )
-
-
-class Logout(views.APIView):
-    serializer_class = None
-
-    def post(self, request, *args, **kwargs):
-        user = self.request.user
-        if user:
-            token = RefreshToken(request.data.get("refresh_token"))
-            token.blacklist()
-            return Response({"message": "Sesion cerrada"})
-        return Response(
-            {"error": "No existe el usuario"}, status=status.HTTP_400_BAD_REQUEST
-        )
